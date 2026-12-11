@@ -10,7 +10,7 @@ import type { Annotation } from "../../core/annotations/types";
 import { AnnotationGraphics } from "../annotations/AnnotationGraphics";
 import { Icon } from "../components/Icon";
 import { useEditorServices, useEditorState } from "../EditorContext";
-import { PDF_ACCEPT, pickFile } from "../files/pickFile";
+import { IMAGE_ACCEPT, PDF_ACCEPT, pickFile, pickFiles } from "../files/pickFile";
 import { PageCanvas } from "../pages/PageCanvas";
 import { pageElementId } from "../pages/PageView";
 
@@ -44,9 +44,10 @@ export function PageSidebar() {
   const appendPdf = async () => {
     const file = await pickFile(PDF_ACCEPT);
     if (file) {
-      await actions.appendPdf(file);
+      await actions.importFiles([file]);
     }
   };
+  const appendImages = async () => actions.importFiles(await pickFiles(IMAGE_ACCEPT));
 
   return (
     <aside className="sidebar" aria-label="Pages">
@@ -87,6 +88,9 @@ export function PageSidebar() {
         </button>
         <button type="button" className="button button-quiet" onClick={appendPdf}>
           <Icon name="filePlus" size={16} /> Add PDF
+        </button>
+        <button type="button" className="button button-quiet" onClick={appendImages}>
+          <Icon name="image" size={16} /> Add images
         </button>
       </footer>
     </aside>

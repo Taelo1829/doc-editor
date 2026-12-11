@@ -13,6 +13,7 @@ import {
   hasDocument,
   originalPassword,
   type DocumentState,
+  type PageEntry,
 } from "../core/document/DocumentState";
 import { OperationCancelledError } from "../core/errors";
 import { extractPageRange } from "../core/document/pageRange";
@@ -21,6 +22,7 @@ import type { EditorStore } from "../core/store/EditorStore";
 import { ZOOM_LIMITS, type TextDraftChanges, type ToolSettings } from "../core/store/uiState";
 import { A4_SIZE, BlankPageSource } from "../pdf/BlankPageSource";
 import { PdfExporter, editedFileName, type ExportOptions } from "../pdf/export/PdfExporter";
+import { ImagePageSource } from "../pdf/ImagePageSource";
 import { loadPdf, type LoadedPdf } from "../pdf/loadPdf";
 import type { DialogController } from "./dialogs/DialogController";
 import { planTextEditOutcome } from "./text/textEditing";
@@ -33,6 +35,7 @@ import { saveBytes } from "./files/saveBytes";
  */
 export class EditorActions {
   private readonly exporter = new PdfExporter();
+  private isImporting = false;
 
   constructor(
     private readonly store: EditorStore,
@@ -40,19 +43,44 @@ export class EditorActions {
   ) {}
 
   async openPdf(file: File): Promise<void> {
-    await this.reportFailures(async () => {
+    await this.runImport(async () => {
       const loaded = await this.load(file);
       this.store.openDocument({ fileName: loaded.name, pages: loaded.pages, annotations: [] });
     });
   }
 
-  /** Adds every page of another PDF after the last page. */
-  async appendPdf(file: File): Promise<void> {
-    await this.reportFailures(async () => {
-      const loaded = await this.load(file);
-      const pageCount = this.store.getSnapshot().document.pages.length;
-      this.store.execute(new InsertPagesCommand(loaded.pages, pageCount));
-      this.store.showNotice(`Added ${loaded.pages.length} page(s) from ${loaded.name}.`);
+  /** Opens a document from the selected files or appends their pages as one edit. */
+  async importFiles(files: readonly File[]): Promise<void> {
+    if (files.length === 0) return;
+    await this.runImport(async () => {
+      const pages: PageEntry[] = [];
+      let pdfName: string | undefined;
+      for (const file of files) {
+        if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+          const loaded = await this.load(file);
+          pdfName ??= loaded.name;
+          pages.push(...loaded.pages);
+        } else if (file.type.startsWith("image/")) {
+          const image = await readImageFile(file, { normalizeJpeg: true });
+          const source = new ImagePageSource(file.name, image);
+          pages.push({ id: createId("page"), source, userRotation: 0 });
+        } else {
+          throw new Error(`Couldn't import ${file.name}. Choose PDF or image files.`);
+        }
+      }
+
+      const { document } = this.store.getSnapshot();
+      if (hasDocument(document)) {
+        this.finishTextEdit();
+        this.store.execute(new InsertPagesCommand(pages, document.pages.length));
+      } else {
+        const isSinglePdf = files.length === 1 && pdfName !== undefined;
+        const fileName = pdfName ?? "images.pdf";
+        this.store.openDocument({ fileName, pages, annotations: [] }, { unsaved: !isSinglePdf });
+      }
+      if (hasDocument(document) || files.length > 1 || pdfName === undefined) {
+        this.store.showNotice(`Added ${pages.length} ${pages.length === 1 ? "page" : "pages"}.`);
+      }
     });
   }
 
@@ -192,6 +220,19 @@ export class EditorActions {
 
   private load(file: File): Promise<LoadedPdf> {
     return loadPdf(file, (request) => this.dialogs.ask({ kind: "password", ...request }));
+  }
+
+  private async runImport(work: () => Promise<void>): Promise<void> {
+    if (this.isImporting) {
+      this.store.showNotice("Wait for the current import to finish.");
+      return;
+    }
+    this.isImporting = true;
+    try {
+      await this.reportFailures(work);
+    } finally {
+      this.isImporting = false;
+    }
   }
 
   /**

@@ -51,10 +51,10 @@ export class EditorStore {
 
   // ── Document lifecycle ─────────────────────────────────────────────────────
 
-  openDocument(document: DocumentState): void {
+  openDocument(document: DocumentState, { unsaved = false } = {}): void {
     this.previewCommand = null;
     this.history.reset(document);
-    this.savedDocument = document;
+    this.savedDocument = unsaved ? EMPTY_DOCUMENT : document;
     this.ui = {
       ...INITIAL_UI_STATE,
       settings: this.ui.settings,

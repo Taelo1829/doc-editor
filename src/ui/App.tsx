@@ -3,7 +3,7 @@ import { hasDocument } from "../core/document/DocumentState";
 import { Icon } from "./components/Icon";
 import { DialogHost } from "./dialogs/DialogHost";
 import { useEditorServices, useEditorState } from "./EditorContext";
-import { PDF_ACCEPT, isPdfFile, pickFile } from "./files/pickFile";
+import { IMAGE_ACCEPT, PDF_ACCEPT, pickFile, pickFiles } from "./files/pickFile";
 import { DocumentViewer } from "./pages/DocumentViewer";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
 import { PageSidebar } from "./sidebar/PageSidebar";
@@ -25,12 +25,7 @@ export function App() {
     if (!isFileDrag(event)) {
       return; // e.g. a page thumbnail being reordered
     }
-    const file = Array.from(event.dataTransfer.files).find(isPdfFile);
-    if (!file) {
-      store.showNotice("Drop a PDF file to open it.");
-      return;
-    }
-    await (isOpen ? actions.appendPdf(file) : actions.openPdf(file));
+    await actions.importFiles(Array.from(event.dataTransfer.files));
   };
 
   const handleDragOver = (event: DragEvent) => {
@@ -59,7 +54,7 @@ export function App() {
       )}
       {isDraggingFile && (
         <div className="drop-overlay">
-          <p>{isOpen ? "Drop to add these pages at the end" : "Drop to open"}</p>
+          <p>{isOpen ? "Drop PDFs or images to add pages" : "Drop PDFs or images to open"}</p>
         </div>
       )}
       <Notice />
@@ -80,6 +75,7 @@ function EmptyState() {
       await actions.openPdf(file);
     }
   };
+  const openImages = async () => actions.importFiles(await pickFiles(IMAGE_ACCEPT));
   return (
     <div className="empty-state">
       <div className="empty-card">
@@ -89,15 +85,20 @@ function EmptyState() {
           <span className="empty-mark" />
           <span />
         </div>
-        <h1>Edit a PDF</h1>
+        <h1>Edit or create a PDF</h1>
         <p>
-          Add text, draw, highlight, cover content, place images and signatures, and rearrange
-          pages. Everything stays on your computer — nothing is uploaded.
+          Open a PDF to edit it or combine images into a new PDF.
+          Everything stays on your computer.
         </p>
-        <button type="button" className="button button-primary button-large" onClick={openPdf}>
-          <Icon name="open" /> Open a PDF
-        </button>
-        <p className="muted small">or drop a file anywhere</p>
+        <div className="empty-actions">
+          <button type="button" className="button button-primary button-large" onClick={openPdf}>
+            <Icon name="open" /> Open a PDF
+          </button>
+          <button type="button" className="button button-large" onClick={openImages}>
+            <Icon name="image" /> Open images
+          </button>
+        </div>
+        <p className="muted small">or drop PDFs or images anywhere</p>
       </div>
     </div>
   );

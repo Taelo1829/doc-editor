@@ -3,7 +3,7 @@ import type { ToolId } from "../../core/store/uiState";
 import { TOOLS } from "../../editor/tools/toolRegistry";
 import { Icon } from "../components/Icon";
 import { useEditorServices, useEditorState } from "../EditorContext";
-import { IMAGE_ACCEPT, PDF_ACCEPT, pickFile } from "../files/pickFile";
+import { IMAGE_ACCEPT, PDF_ACCEPT, pickFile, pickFiles } from "../files/pickFile";
 
 export function TopBar() {
   const { store, actions } = useEditorServices();
@@ -17,6 +17,7 @@ export function TopBar() {
       await actions.openPdf(file);
     }
   };
+  const appendImages = async () => actions.importFiles(await pickFiles(IMAGE_ACCEPT));
 
   const chooseTool = async (toolId: ToolId) => {
     if (toolId !== "image") {
@@ -98,6 +99,11 @@ export function TopBar() {
         <button type="button" className="button button-quiet" onClick={openPdf} title="Open a PDF (Ctrl+O)">
           <Icon name="open" size={16} /> Open
         </button>
+        {isOpen && (
+          <button type="button" className="button button-quiet compact-add-images" onClick={appendImages}>
+            <Icon name="image" size={16} /> Add images
+          </button>
+        )}
         {isOpen && (
           <button type="button" className="button button-quiet" onClick={() => actions.splitByRange()} title="Save a page range as a separate PDF">
             Split by range

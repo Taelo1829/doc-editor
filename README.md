@@ -10,6 +10,7 @@ A PDF editor that runs entirely in the browser. Open a PDF, mark it up, rearrang
 - **White-out**: cover existing content, then type over it.
 - **Image**: place a PNG/JPEG (other formats are converted), then resize it from its corner.
 - **Pages**: drag thumbnails to reorder them, rotate or delete pages, insert blank pages, and append another PDF (button or drag-and-drop).
+- **Images to PDF**: select multiple files with **Open images** or use **Add images** in an open PDF. You can also drop PDFs and images together. Each image fills one portrait or landscape A4 page without cropping. Reorder the pages, then click **Save PDF**.
 - Undo/redo for every edit, zoom, keyboard shortcuts, and a warning before you leave with unsaved changes.
 - **Password-protected PDFs** open after you enter the password. When you save, you can keep the protection (AES-256, the original password unless you change it) or save without one.
 - **Save PDF** writes a new file (`<name>-edited.pdf`) with everything flattened in. Chrome and Edge show a "Save as" dialog; other browsers download the file.

@@ -106,6 +106,10 @@ kbd {
   justify-content: flex-end;
 }
 
+.button.compact-add-images {
+  display: none;
+}
+
 .brand {
   font-family: var(--font-mono);
   font-weight: 500;
@@ -622,6 +626,13 @@ input[type="range"] {
   margin: 12px 0 0;
 }
 
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .empty-sheet {
   display: flex;
   flex-direction: column;
@@ -711,15 +722,23 @@ input[type="range"] {
   }
   .topbar {
     grid-template-columns: auto 1fr;
+    height: auto;
+    padding: 8px 12px;
   }
+
+  .topbar-end {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+
+  .button.compact-add-images {
+    display: inline-flex;
+  }
+
   .tool-group {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-content: center;
-  }
-  .topbar {
-    height: auto;
-    padding: 8px 12px;
   }
 }
 
