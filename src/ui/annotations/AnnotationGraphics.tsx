@@ -50,7 +50,7 @@ const AnnotationNode = memo(function AnnotationNode({
 
   useLayoutEffect(() => {
     if (isSelected && groupRef.current) {
-      const box = groupRef.current.getBBox();
+      const box = getResizableRect(annotation) ?? groupRef.current.getBBox();
       setBounds({ x: box.x, y: box.y, width: box.width, height: box.height });
     }
   }, [annotation, isSelected]);

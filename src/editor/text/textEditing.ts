@@ -17,13 +17,14 @@ export function newTextSession(pageId: string, position: Point, settings: ToolSe
     position,
     text: "",
     fontSize: settings.fontSize,
+    font: settings.textFont,
     color: settings.textColor,
   };
 }
 
 export function existingTextSession(annotation: TextAnnotation): TextEditSession {
-  const { id, pageId, position, text, fontSize, color } = annotation;
-  return { annotationId: id, pageId, position, text, fontSize, color };
+  const { id, pageId, position, text, fontSize, font, color } = annotation;
+  return { annotationId: id, pageId, position, text, fontSize, font, color };
 }
 
 /** What finishing a text edit does to the document, and which annotation to select after. */
@@ -61,6 +62,7 @@ function addNewText(session: TextEditSession): TextEditOutcome {
     position: session.position,
     text: session.text,
     fontSize: session.fontSize,
+    font: session.font,
     color: session.color,
   };
   return { command: new AddAnnotationCommand(annotation), selectId: annotation.id };
@@ -70,6 +72,7 @@ function updateText(original: TextAnnotation, session: TextEditSession): Documen
   const unchanged =
     original.text === session.text &&
     original.fontSize === session.fontSize &&
+    original.font === session.font &&
     original.color === session.color;
   if (unchanged) {
     return null;
@@ -77,6 +80,7 @@ function updateText(original: TextAnnotation, session: TextEditSession): Documen
   return new UpdateAnnotationCommand<TextAnnotation>(original.id, {
     text: session.text,
     fontSize: session.fontSize,
+    font: session.font,
     color: session.color,
   });
 }

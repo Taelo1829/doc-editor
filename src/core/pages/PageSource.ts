@@ -1,5 +1,8 @@
 import type { PDFDocument, PDFPage } from "@cantoo/pdf-lib";
-import type { Rotation, Size } from "../geometry";
+import type { TextAnnotation } from "../annotations/types";
+import type { Point, Rotation, Size } from "../geometry";
+
+export type SampledTextStyle = Pick<TextAnnotation, "color" | "font"> & Partial<Pick<TextAnnotation, "fontSize">>;
 
 export interface RenderRequest {
   /** CSS pixels per PDF point. */
@@ -43,5 +46,6 @@ export interface PageSource {
   readonly openedWithPassword: string | null;
 
   renderTo(canvas: HTMLCanvasElement, request: RenderRequest): Promise<void>;
+  sampleTextStyle?(point: Point, rotation: Rotation): Promise<SampledTextStyle | null>;
   appendTo(session: ExportSession): Promise<PDFPage>;
 }

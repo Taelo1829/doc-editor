@@ -1,4 +1,5 @@
-import type { TextAnnotation } from "../core/annotations/types";
+import type { ImageAnnotation, TextAnnotation } from "../core/annotations/types";
+import type { TextFont } from "../core/annotations/textFonts";
 import {
   RemoveAnnotationCommand,
   UpdateAnnotationCommand,
@@ -22,9 +23,9 @@ import type { EditorStore } from "../core/store/EditorStore";
 import { ZOOM_LIMITS, type TextDraftChanges, type ToolSettings } from "../core/store/uiState";
 import { A4_SIZE, BlankPageSource } from "../pdf/BlankPageSource";
 import { PdfExporter, editedFileName, type ExportOptions } from "../pdf/export/PdfExporter";
-import { ImagePageSource } from "../pdf/ImagePageSource";
 import { loadPdf, type LoadedPdf } from "../pdf/loadPdf";
 import type { DialogController } from "./dialogs/DialogController";
+import { createPhotoPage } from "./files/createPhotoPage";
 import { planTextEditOutcome } from "./text/textEditing";
 import { readImageFile } from "./files/readImageFile";
 import { saveBytes } from "./files/saveBytes";
@@ -53,17 +54,31 @@ export class EditorActions {
   async importFiles(files: readonly File[]): Promise<void> {
     if (files.length === 0) return;
     await this.runImport(async () => {
+      const photosPerPage = files.length > 1 && files.every((file) => file.type.startsWith("image/"))
+        ? await this.dialogs.ask({ kind: "photoLayout", photoCount: files.length })
+        : 1;
+      if (photosPerPage === null) return;
+
       const pages: PageEntry[] = [];
+      const annotations: ImageAnnotation[] = [];
+      const photos: Parameters<typeof createPhotoPage>[0][] = [];
       let pdfName: string | undefined;
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
         if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
           const loaded = await this.load(file);
           pdfName ??= loaded.name;
           pages.push(...loaded.pages);
         } else if (file.type.startsWith("image/")) {
           const image = await readImageFile(file, { normalizeJpeg: true });
-          const source = new ImagePageSource(file.name, image);
-          pages.push({ id: createId("page"), source, userRotation: 0 });
+          photos.push({ ...image, name: file.name });
+          if (photos.length === photosPerPage || index === files.length - 1) {
+            const [first, ...rest] = photos.splice(0);
+            if (first) {
+              const photoPage = createPhotoPage(first, rest);
+              pages.push(photoPage.page);
+              annotations.push(...photoPage.annotations);
+            }
+          }
         } else {
           throw new Error(`Couldn't import ${file.name}. Choose PDF or image files.`);
         }
@@ -72,11 +87,11 @@ export class EditorActions {
       const { document } = this.store.getSnapshot();
       if (hasDocument(document)) {
         this.finishTextEdit();
-        this.store.execute(new InsertPagesCommand(pages, document.pages.length));
+        this.store.execute(new InsertPagesCommand(pages, document.pages.length, annotations));
       } else {
         const isSinglePdf = files.length === 1 && pdfName !== undefined;
         const fileName = pdfName ?? "images.pdf";
-        this.store.openDocument({ fileName, pages, annotations: [] }, { unsaved: !isSinglePdf });
+        this.store.openDocument({ fileName, pages, annotations }, { unsaved: !isSinglePdf });
       }
       if (hasDocument(document) || files.length > 1 || pdfName === undefined) {
         this.store.showNotice(`Added ${pages.length} ${pages.length === 1 ? "page" : "pages"}.`);
@@ -141,6 +156,24 @@ export class EditorActions {
     });
   }
 
+  async compressPdf(): Promise<void> {
+    this.finishTextEdit();
+    const { document } = this.store.getSnapshot();
+    if (!hasDocument(document)) return;
+
+    await this.reportFailures(async () => {
+      const options = await this.chooseExportOptions(document);
+      this.store.showNotice("Compressing PDF…");
+      const { bytes, imageBytesSaved } = await this.exporter.exportCompressed(document, options);
+      this.store.dismissNotice();
+      const save = await this.dialogs.ask({ kind: "compressionResult", fileSize: bytes.length, imageBytesSaved });
+      if (!save) return;
+      const base = document.fileName.replace(/\.pdf$/i, "") || "document";
+      const saved = await saveBytes(bytes, `${base}-compressed.pdf`);
+      if (saved) this.store.showNotice(`Saved ${saved}.`);
+    });
+  }
+
   async splitByRange(): Promise<void> {
     this.finishTextEdit();
     const { document } = this.store.getSnapshot();
@@ -195,6 +228,10 @@ export class EditorActions {
 
   setTextColor(color: string): void {
     this.applyTextStyle({ color }, { textColor: color });
+  }
+
+  setTextFont(font: TextFont): void {
+    this.applyTextStyle({ font }, { textFont: font });
   }
 
   /** Escape: leave whatever is in progress and go back to selecting. */

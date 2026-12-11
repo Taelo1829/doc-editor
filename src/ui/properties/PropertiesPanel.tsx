@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DEFAULT_TEXT_FONT, TEXT_FONTS, type TextFont } from "../../core/annotations/textFonts";
 import type {
   Annotation,
   AnnotationOfType,
@@ -29,7 +30,8 @@ interface SettingsSectionProps {
 const toolSettingsSections: Record<ToolId, (props: SettingsSectionProps) => ReactNode> = {
   select: () => null,
   image: () => null,
-  text: ({ settings }) => <TextStyleFields fontSize={settings.fontSize} color={settings.textColor} />,
+  matchTextStyle: () => null,
+  text: ({ settings }) => <TextStyleFields fontSize={settings.fontSize} color={settings.textColor} font={settings.textFont} />,
   draw: ({ settings, update }) => (
     <>
       <ColorField label="Colour" value={settings.inkColor} swatches={INK_SWATCHES} onChange={(inkColor) => update({ inkColor })} />
@@ -59,7 +61,7 @@ type AnnotationSections = {
 const annotationSections: AnnotationSections = {
   text: ({ annotation }) => (
     <>
-      <TextStyleFields fontSize={annotation.fontSize} color={annotation.color} />
+      <TextStyleFields fontSize={annotation.fontSize} color={annotation.color} font={annotation.font} />
       <p className="panel-note">Double-click the text on the page to change what it says.</p>
     </>
   ),
@@ -110,10 +112,18 @@ export function PropertiesPanel() {
 }
 
 /** Colour and size for text. Applies to whatever text is current: being typed, selected, or next. */
-function TextStyleFields({ fontSize, color }: { fontSize: number; color: string }) {
+function TextStyleFields({ fontSize, color, font = DEFAULT_TEXT_FONT }: { fontSize: number; color: string; font?: TextFont }) {
   const { actions } = useEditorServices();
   return (
     <>
+      <label className="field">
+        <span className="field-label">Font</span>
+        <span className="select">
+          <select value={font} onChange={(event) => actions.setTextFont(event.target.value as TextFont)}>
+            {TEXT_FONTS.map((option) => <option key={option} value={option}>{option.replace("-", " ")}</option>)}
+          </select>
+        </span>
+      </label>
       <ColorField label="Colour" value={color} swatches={INK_SWATCHES} onChange={(next) => actions.setTextColor(next)} />
       <FontSizeField value={fontSize} onChange={(next) => actions.setFontSize(next)} />
     </>
@@ -127,7 +137,7 @@ function TextEditProperties({ session }: { session: TextEditSession }) {
         <span>Text</span>
         <span className="muted">typing</span>
       </header>
-      <TextStyleFields fontSize={session.fontSize} color={session.color} />
+      <TextStyleFields fontSize={session.fontSize} color={session.color} font={session.font} />
       <p className="panel-note">Click outside the text box to finish. Esc discards changes.</p>
     </section>
   );

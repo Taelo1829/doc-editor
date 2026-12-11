@@ -18,13 +18,15 @@ import {
   type HexColor,
   type ImageAnnotation,
 } from "../../core/annotations/types";
+import type { TextFont } from "../../core/annotations/textFonts";
 import type { PageCoordinateMapper } from "../../core/coordinates/PageCoordinateMapper";
+import { rotateSize, type Point, type Rect, type Rotation } from "../../core/geometry";
 
 export interface WriteContext {
   readonly output: PDFDocument;
   readonly page: PDFPage;
   readonly mapper: PageCoordinateMapper;
-  readonly font: PDFFont;
+  getFont(name?: TextFont): Promise<PDFFont>;
 }
 
 type AnnotationWriter<A extends Annotation> = (annotation: A, context: WriteContext) => Promise<void>;
@@ -36,7 +38,8 @@ type WriterRegistry = { [T in AnnotationType]: AnnotationWriter<AnnotationOfType
  * A new annotation type needs one entry here.
  */
 const writers: WriterRegistry = {
-  text: async (annotation, { page, mapper, font }) => {
+  text: async (annotation, { page, mapper, getFont }) => {
+    const font = await getFont(annotation.font);
     const lineHeight = annotation.fontSize * TEXT_LAYOUT.lineHeight;
     const encodable = encodableText(font);
     splitTextLines(annotation.text).forEach((line, index) => {
@@ -91,19 +94,24 @@ const writers: WriterRegistry = {
   image: async (annotation, { output, page, mapper }) => {
     const image = await embedImage(output, annotation);
     // pdf-lib rotates images about their bottom-left corner, so anchor there.
-    const anchor = mapper.pointToPdf({
-      x: annotation.rect.x,
-      y: annotation.rect.y + annotation.rect.height,
-    });
+    const { rect, rotation = 0 } = annotation;
+    const anchor = mapper.pointToPdf(imageAnchor(rect, rotation));
+    const { width, height } = rotateSize(rect, rotation);
     page.drawImage(image, {
-      x: anchor.x,
-      y: anchor.y,
-      width: annotation.rect.width,
-      height: annotation.rect.height,
-      rotate: degrees(mapper.uprightAngle),
+      ...anchor,
+      width,
+      height,
+      rotate: degrees(mapper.uprightAngle - rotation),
     });
   },
 };
+
+function imageAnchor({ x, y, width, height }: Rect, rotation: Rotation): Point {
+  return {
+    x: rotation === 180 || rotation === 270 ? x + width : x,
+    y: rotation === 0 || rotation === 270 ? y + height : y,
+  };
+}
 
 export async function writeAnnotation(annotation: Annotation, context: WriteContext): Promise<void> {
   const writer = writers[annotation.type] as AnnotationWriter<Annotation>;

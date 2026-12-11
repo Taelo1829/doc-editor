@@ -1,6 +1,7 @@
 import type { ToolId } from "../../core/store/uiState";
 import { DrawTool } from "./DrawTool";
 import { ImageTool } from "./ImageTool";
+import { MatchTextStyleTool } from "./MatchTextStyleTool";
 import { HighlightTool, WhiteoutTool } from "./RectangleTool";
 import { SelectTool } from "./SelectTool";
 import { TextTool } from "./TextTool";
@@ -10,6 +11,7 @@ import type { Tool } from "./Tool";
 export const TOOLS: readonly Tool[] = [
   new SelectTool(),
   new TextTool(),
+  new MatchTextStyleTool(),
   new DrawTool(),
   new HighlightTool(),
   new WhiteoutTool(),

@@ -21,11 +21,14 @@ function apply(outcome: ReturnType<typeof planTextEditOutcome>, state: DocumentS
 }
 
 describe("planTextEditOutcome", () => {
-  it("adds new text with the size chosen while typing, and selects it", () => {
-    const session = { ...newTextSession("p1", { x: 5, y: 5 }, INITIAL_UI_STATE.settings), text: "New", fontSize: 24 };
+  it("adds new text with the sampled style and selects it", () => {
+    const settings = { ...INITIAL_UI_STATE.settings, textFont: "Times-BoldItalic", textColor: "#2060b0", fontSize: 28 } as const;
+    const session = { ...newTextSession("p1", { x: 5, y: 5 }, settings), text: "New" };
     const outcome = planTextEditOutcome(session, document);
     const added = apply(outcome).annotations.at(-1) as TextAnnotation;
-    expect(added).toMatchObject({ text: "New", fontSize: 24, position: { x: 5, y: 5 } });
+    expect(added).toMatchObject({
+      text: "New", font: "Times-BoldItalic", color: "#2060b0", fontSize: 28, position: { x: 5, y: 5 },
+    });
     expect(outcome.selectId).toBe(added.id);
   });
 

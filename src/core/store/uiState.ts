@@ -1,11 +1,13 @@
 import type { HexColor, ImageMimeType } from "../annotations/types";
+import { DEFAULT_TEXT_FONT, type TextFont } from "../annotations/textFonts";
 import type { Point } from "../geometry";
 
-export type ToolId = "select" | "text" | "draw" | "highlight" | "whiteout" | "image";
+export type ToolId = "select" | "text" | "matchTextStyle" | "draw" | "highlight" | "whiteout" | "image";
 
 export interface ToolSettings {
   readonly textColor: HexColor;
   readonly fontSize: number;
+  readonly textFont: TextFont;
   readonly inkColor: HexColor;
   readonly strokeWidth: number;
   readonly highlightColor: HexColor;
@@ -31,10 +33,11 @@ export interface TextEditSession {
   readonly position: Point;
   readonly text: string;
   readonly fontSize: number;
+  readonly font?: TextFont;
   readonly color: HexColor;
 }
 
-export type TextDraftChanges = Partial<Pick<TextEditSession, "text" | "fontSize" | "color">>;
+export type TextDraftChanges = Partial<Pick<TextEditSession, "text" | "fontSize" | "font" | "color">>;
 
 /** Font sizes offered in the size dropdown, in points. */
 export const FONT_SIZES: readonly number[] = [
@@ -60,6 +63,7 @@ export const INITIAL_UI_STATE: UiState = {
   settings: {
     textColor: "#1b1f24",
     fontSize: 14,
+    textFont: DEFAULT_TEXT_FONT,
     inkColor: "#1f4fd1",
     strokeWidth: 2,
     highlightColor: "#ffd43b",

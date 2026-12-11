@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { rectCenter, rotateSize } from "../../core/geometry";
 import {
   HIGHLIGHT_OPACITY,
   TEXT_LAYOUT,
@@ -7,7 +8,7 @@ import {
   type AnnotationOfType,
   type AnnotationType,
 } from "../../core/annotations/types";
-import { ANNOTATION_FONT_FAMILY, measureTextWidth } from "../text/measureText";
+import { measureTextWidth, textFontCss } from "../text/measureText";
 
 type Renderer<A extends Annotation> = (annotation: A) => ReactElement;
 type RendererRegistry = { [T in AnnotationType]: Renderer<AnnotationOfType<T>> };
@@ -23,7 +24,7 @@ const renderers: RendererRegistry = {
   text: (annotation) => {
     const lines = splitTextLines(annotation.text);
     const lineHeight = annotation.fontSize * TEXT_LAYOUT.lineHeight;
-    const width = Math.max(...lines.map((line) => measureTextWidth(line, annotation.fontSize)), 4);
+    const width = Math.max(...lines.map((line) => measureTextWidth(line, annotation.fontSize, annotation.font)), 4);
     return (
       <>
         <rect
@@ -34,7 +35,7 @@ const renderers: RendererRegistry = {
           fill="transparent"
         />
         <text
-          fontFamily={ANNOTATION_FONT_FAMILY}
+          {...textFontCss(annotation.font)}
           fontSize={annotation.fontSize}
           fill={annotation.color}
           style={{ whiteSpace: "pre" }}
@@ -92,9 +93,21 @@ const renderers: RendererRegistry = {
 
   whiteout: (annotation) => <rect {...annotation.rect} fill={annotation.color} />,
 
-  image: (annotation) => (
-    <image href={annotation.dataUrl} {...annotation.rect} preserveAspectRatio="none" />
-  ),
+  image: ({ dataUrl, rect, rotation = 0 }) => {
+    const center = rectCenter(rect);
+    const { width, height } = rotateSize(rect, rotation);
+    return (
+      <image
+        href={dataUrl}
+        x={center.x - width / 2}
+        y={center.y - height / 2}
+        width={width}
+        height={height}
+        transform={rotation ? `rotate(${rotation} ${center.x} ${center.y})` : undefined}
+        preserveAspectRatio="none"
+      />
+    );
+  },
 };
 
 export function renderAnnotation(annotation: Annotation): ReactElement {

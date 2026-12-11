@@ -2,7 +2,7 @@ import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { TEXT_LAYOUT, splitTextLines } from "../../core/annotations/types";
 import type { TextEditSession } from "../../core/store/uiState";
 import { useEditorServices } from "../EditorContext";
-import { ANNOTATION_FONT_FAMILY } from "../text/measureText";
+import { textFontCss } from "../text/measureText";
 
 /** Controls marked with this attribute can restyle the text without closing the text box. */
 export const TEXT_STYLE_CONTROLS_ATTRIBUTE = "data-text-style-controls";
@@ -21,7 +21,7 @@ export function TextEditorOverlay({ session, zoom }: { session: TextEditSession;
     const textarea = textareaRef.current;
     textarea?.focus();
     textarea?.setSelectionRange(textarea.value.length, textarea.value.length);
-  }, [session.fontSize, session.color]);
+  }, [session.fontSize, session.font, session.color]);
 
   const handleBlur = (event: FocusEvent<HTMLTextAreaElement>) => {
     const movingTo = event.relatedTarget instanceof Element ? event.relatedTarget : null;
@@ -59,7 +59,7 @@ export function TextEditorOverlay({ session, zoom }: { session: TextEditSession;
         top: session.position.y * zoom,
         fontSize: session.fontSize * zoom,
         lineHeight: TEXT_LAYOUT.lineHeight,
-        fontFamily: ANNOTATION_FONT_FAMILY,
+        ...textFontCss(session.font),
         color: session.color,
         minWidth: Math.max(...lines.map((line) => line.length), 8) * session.fontSize * zoom * 0.62,
       }}

@@ -14,6 +14,7 @@ export async function readImageFile(file: File, { normalizeJpeg = false } = {}):
   const dataUrl = await readAsDataUrl(file);
   const element = await loadImage(dataUrl, file.name);
   const size = { width: element.naturalWidth, height: element.naturalHeight };
+  if (!size.width || !size.height) throw new Error(`Couldn't read the dimensions of ${file.name}.`);
 
   // JPEG orientation metadata is applied by the browser but ignored by PDF readers.
   if (PDF_READY_TYPES.has(file.type) && !(normalizeJpeg && file.type === "image/jpeg")) {

@@ -1,4 +1,5 @@
-import type { Point, Rect } from "../geometry";
+import type { Point, Rect, Rotation } from "../geometry";
+import type { TextFont } from "./textFonts";
 
 /** Hex colour, e.g. "#1f6feb". */
 export type HexColor = string;
@@ -14,6 +15,7 @@ export interface TextAnnotation extends AnnotationBase {
   readonly position: Point;
   readonly text: string;
   readonly fontSize: number;
+  readonly font?: TextFont;
   readonly color: HexColor;
 }
 
@@ -44,6 +46,8 @@ export interface ImageAnnotation extends AnnotationBase {
   readonly rect: Rect;
   readonly dataUrl: string;
   readonly mimeType: ImageMimeType;
+  /** Imported photos turn with the page; placed images stay upright when omitted. */
+  readonly rotation?: Rotation;
 }
 
 export type Annotation =

@@ -1,4 +1,5 @@
 import {
+  normalizeRotation,
   rotatePointClockwise,
   rotateRectClockwise,
   rotateUprightBoxClockwise,
@@ -12,6 +13,7 @@ import {
   type Annotation,
   type AnnotationOfType,
   type AnnotationType,
+  type ImageAnnotation,
 } from "./types";
 
 /**
@@ -76,8 +78,16 @@ const registry: GeometryRegistry = {
   // Highlights and white-outs cover page content, so they turn with it.
   highlight: rectGeometry(rotateRectClockwise),
   whiteout: rectGeometry(rotateRectClockwise),
-  // Images (signatures, stamps) stay upright and follow the page by their centre.
-  image: rectGeometry(rotateUprightBoxClockwise),
+  image: {
+    ...rectGeometry<ImageAnnotation>(rotateUprightBoxClockwise),
+    rotateClockwise: (annotation, pageSize) => annotation.rotation === undefined
+      ? { ...annotation, rect: rotateUprightBoxClockwise(annotation.rect, pageSize) }
+      : {
+          ...annotation,
+          rect: rotateRectClockwise(annotation.rect, pageSize),
+          rotation: normalizeRotation(annotation.rotation + 90),
+        },
+  },
 };
 
 function geometryFor<A extends Annotation>(annotation: A): AnnotationGeometry<A> {

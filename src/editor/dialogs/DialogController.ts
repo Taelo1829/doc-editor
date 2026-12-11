@@ -15,7 +15,19 @@ export interface PageRangeDialogRequest {
   readonly pageCount: number;
 }
 
-export type DialogRequest = PasswordDialogRequest | SaveProtectionDialogRequest | PageRangeDialogRequest;
+export interface PhotoLayoutDialogRequest {
+  readonly kind: "photoLayout";
+  readonly photoCount: number;
+}
+
+export interface CompressionResultDialogRequest {
+  readonly kind: "compressionResult";
+  readonly fileSize: number;
+  readonly imageBytesSaved: number;
+}
+
+export type DialogRequest = PasswordDialogRequest | SaveProtectionDialogRequest | PageRangeDialogRequest |
+  PhotoLayoutDialogRequest | CompressionResultDialogRequest;
 
 export interface SaveProtectionChoice {
   /** Password for the saved file, or null to save it unprotected. */
@@ -24,7 +36,9 @@ export interface SaveProtectionChoice {
 
 /** What each kind of dialog resolves with when the user confirms it. */
 export interface DialogAnswers {
+  readonly compressionResult: true;
   readonly pageRange: import("../../core/document/pageRange").PageRange;
+  readonly photoLayout: number;
   readonly password: string;
   readonly saveProtection: SaveProtectionChoice;
 }

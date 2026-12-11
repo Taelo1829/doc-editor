@@ -8,10 +8,9 @@ export const A4_SIZE: Size = { width: 595.28, height: 841.89 };
 export class BlankPageSource implements PageSource {
   readonly key = createId("blank");
   readonly intrinsicRotation: Rotation = 0;
-  readonly originLabel = "Blank page";
   readonly openedWithPassword = null;
 
-  constructor(readonly size: Size = A4_SIZE) {}
+  constructor(readonly size: Size = A4_SIZE, readonly originLabel = "Blank page") {}
 
   async renderTo(canvas: HTMLCanvasElement, request: RenderRequest): Promise<void> {
     const shown = rotateSize(this.size, request.rotation);

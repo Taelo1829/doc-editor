@@ -1,5 +1,5 @@
 import type { PDFPage } from "@cantoo/pdf-lib";
-import type { Rotation, Size } from "../core/geometry";
+import type { Point, Rotation, Size } from "../core/geometry";
 import type {
   ExportSession,
   PageSource,
@@ -7,6 +7,7 @@ import type {
   SourceFile,
 } from "../core/pages/PageSource";
 import type { PDFDocumentProxy } from "./pdfjs";
+import { sampleTextStyle } from "./sampleTextStyle";
 
 /** An opened PDF file. Shared by all of its pages. */
 export interface SourceDocument extends SourceFile {
@@ -38,6 +39,11 @@ export class PdfPageSource implements PageSource {
 
   get openedWithPassword(): string | null {
     return this.document.password;
+  }
+
+  async sampleTextStyle(point: Point, rotation: Rotation) {
+    const page = await this.document.proxy.getPage(this.pageIndex + 1);
+    return sampleTextStyle(page, point, rotation);
   }
 
   async renderTo(canvas: HTMLCanvasElement, request: RenderRequest): Promise<void> {

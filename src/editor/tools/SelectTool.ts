@@ -38,12 +38,18 @@ class ResizeGesture implements Gesture {
   ) {}
 
   update(pointer: PagePointer, store: EditorStore): void {
-    const width = Math.max(MIN_SIZE, this.startRect.width + pointer.point.x - this.start.x);
-    const freeHeight = Math.max(MIN_SIZE, this.startRect.height + pointer.point.y - this.start.y);
-    const height = ASPECT_LOCKED.has(this.annotation.type)
-      ? width * (this.startRect.height / this.startRect.width)
-      : freeHeight;
-    store.preview(new ResizeAnnotationCommand(this.annotation.id, { ...this.startRect, width, height }));
+    const dx = pointer.point.x - this.start.x;
+    const dy = pointer.point.y - this.start.y;
+    const { width, height } = this.startRect;
+    const rect = { ...this.startRect, width: Math.max(MIN_SIZE, width + dx), height: Math.max(MIN_SIZE, height + dy) };
+    if (ASPECT_LOCKED.has(this.annotation.type)) {
+      // Project the drag onto the image diagonal so either axis can resize it.
+      const minimumScale = Math.min(1, MIN_SIZE / Math.max(width, height));
+      const scale = Math.max(minimumScale, 1 + (dx * width + dy * height) / (width ** 2 + height ** 2));
+      rect.width = width * scale;
+      rect.height = height * scale;
+    }
+    store.preview(new ResizeAnnotationCommand(this.annotation.id, rect));
   }
 }
 

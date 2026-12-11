@@ -1,4 +1,5 @@
-import { PDFDocument, StandardFonts, degrees, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
+import { PDFDocument, degrees, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
+import { DEFAULT_TEXT_FONT, type TextFont } from "../../core/annotations/textFonts";
 import {
   annotationsOnPage,
   effectiveRotation,
@@ -9,6 +10,7 @@ import { PageCoordinateMapper } from "../../core/coordinates/PageCoordinateMappe
 import { normalizeRotation } from "../../core/geometry";
 import type { ExportSession, SourceFile } from "../../core/pages/PageSource";
 import { writeAnnotation } from "./annotationWriters";
+import { compressImages } from "./compressImages";
 
 export interface ExportOptions {
   /** Password needed to open the saved file, or null to save it unprotected. */
@@ -38,19 +40,43 @@ class CachingExportSession implements ExportSession {
 /** Builds a brand-new PDF from the edited document, with every annotation flattened in. */
 export class PdfExporter {
   async export(document: DocumentState, options: ExportOptions = UNPROTECTED): Promise<Uint8Array> {
+    const output = await this.build(document);
+    this.applyProtection(output, options);
+    return output.save();
+  }
+
+  async exportCompressed(document: DocumentState, options: ExportOptions = UNPROTECTED): Promise<{
+    bytes: Uint8Array;
+    imageBytesSaved: number;
+  }> {
+    const output = await this.build(document);
+    await output.flush();
+    const imageBytesSaved = await compressImages(output.context);
+    this.applyProtection(output, options);
+    const bytes = await output.save({ useObjectStreams: true });
+    return { bytes, imageBytesSaved };
+  }
+
+  private async build(document: DocumentState): Promise<PDFDocument> {
     const output = await PDFDocument.create();
     const session = new CachingExportSession(output);
-    const font = await output.embedFont(StandardFonts.Helvetica);
+    const fonts = new Map<TextFont, Promise<PDFFont>>();
+    const getFont = (name: TextFont = DEFAULT_TEXT_FONT) => {
+      const cached = fonts.get(name);
+      if (cached) return cached;
+      const font = output.embedFont(name);
+      fonts.set(name, font);
+      return font;
+    };
 
     for (const entry of document.pages) {
       const page = await this.appendPage(entry, session);
-      await this.writeAnnotations(document, entry, page, { output, font });
+      await this.writeAnnotations(document, entry, page, { output, getFont });
     }
 
     output.setProducer("Doc Editor");
     output.setModificationDate(new Date());
-    this.applyProtection(output, options);
-    return output.save();
+    return output;
   }
 
   private applyProtection(output: PDFDocument, options: ExportOptions): void {
@@ -74,7 +100,7 @@ export class PdfExporter {
     document: DocumentState,
     entry: PageEntry,
     page: PDFPage,
-    shared: { output: PDFDocument; font: PDFFont },
+    shared: { output: PDFDocument; getFont(name?: TextFont): Promise<PDFFont> },
   ): Promise<void> {
     const mapper = new PageCoordinateMapper(
       page.getCropBox(),

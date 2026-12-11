@@ -1,4 +1,5 @@
 import { rotateAnnotationClockwise } from "../annotations/geometry";
+import type { Annotation } from "../annotations/types";
 import {
   displaySize,
   findPage,
@@ -20,6 +21,7 @@ export class InsertPagesCommand implements DocumentCommand {
   constructor(
     private readonly pages: readonly PageEntry[],
     private readonly atIndex: number,
+    private readonly annotations: readonly Annotation[] = [],
   ) {
     this.label = pages.length === 1 ? "Insert page" : `Insert ${pages.length} pages`;
   }
@@ -29,6 +31,7 @@ export class InsertPagesCommand implements DocumentCommand {
     return {
       ...state,
       pages: [...state.pages.slice(0, index), ...this.pages, ...state.pages.slice(index)],
+      annotations: [...state.annotations, ...this.annotations],
     };
   }
 }

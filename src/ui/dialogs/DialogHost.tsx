@@ -7,9 +7,11 @@ import {
   type ReactNode,
 } from "react";
 import type {
+  CompressionResultDialogRequest,
   DialogRequest,
   PasswordDialogRequest,
   PageRangeDialogRequest,
+  PhotoLayoutDialogRequest,
   SaveProtectionDialogRequest,
 } from "../../editor/dialogs/DialogController";
 import { useEditorServices, useEditorState } from "../EditorContext";
@@ -24,6 +26,8 @@ const dialogComponents: DialogComponents = {
   password: PasswordDialog,
   saveProtection: SaveProtectionDialog,
   pageRange: PageRangeDialog,
+  photoLayout: PhotoLayoutDialog,
+  compressionResult: CompressionResultDialog,
 };
 
 /** Shows whichever dialog an editor action is currently waiting on. */
@@ -130,6 +134,54 @@ function PasswordInput({ value, label, autoFocus, disabled, invalid, onChange }:
 }
 
 // ── Dialogs ────────────────────────────────────────────────────────────────────
+
+function CompressionResultDialog({ request }: { request: CompressionResultDialogRequest }) {
+  const { dialogs } = useEditorServices();
+  return (
+    <Modal title="Compress PDF" submitLabel="Save copy" canSubmit
+      onSubmit={() => dialogs.confirm<"compressionResult">(true)}>
+      <p className="modal-text">File size <strong>{formatFileSize(request.fileSize)}</strong></p>
+      <p className="modal-text">
+        {request.imageBytesSaved > 0
+          ? `Image compression saved ${formatFileSize(request.imageBytesSaved)}.`
+          : "Image compression found no additional savings."}
+      </p>
+    </Modal>
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  const display = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  if (bytes >= 1_000_000) return `${display.format(bytes / 1_000_000)} MB`;
+  if (bytes >= 1_000) return `${display.format(bytes / 1_000)} KB`;
+  return `${display.format(bytes)} B`;
+}
+
+function PhotoLayoutDialog({ request }: { request: PhotoLayoutDialogRequest }) {
+  const { dialogs } = useEditorServices();
+  const [value, setValue] = useState("1");
+  const photosPerPage = Number(value);
+  const valid = Number.isInteger(photosPerPage) && photosPerPage >= 1 && photosPerPage <= request.photoCount;
+  const pageCount = valid ? Math.ceil(request.photoCount / photosPerPage) : 0;
+
+  return (
+    <Modal title="Arrange photos" submitLabel="Import photos" canSubmit={valid}
+      onSubmit={() => dialogs.confirm<"photoLayout">(photosPerPage)}>
+      <div className="page-range-fields">
+        <label>Photos per page
+          <input type="number" min={1} max={request.photoCount} step={1} autoFocus value={value}
+            aria-describedby="photo-layout-summary" aria-invalid={!valid}
+            onChange={(event) => setValue(event.target.value)} />
+        </label>
+      </div>
+      <p id="photo-layout-summary" className={valid ? "modal-text" : "modal-error"} aria-live="polite">
+        {valid
+          ? `${request.photoCount} photos on ${pageCount} ${pageCount === 1 ? "page" : "pages"}. Select any photo to move or resize it.`
+          : `Enter a number from 1 to ${request.photoCount}.`}
+      </p>
+    </Modal>
+  );
+}
 
 function PageRangeDialog({ request }: { request: PageRangeDialogRequest }) {
   const { dialogs } = useEditorServices();

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { hasDocument } from "../../core/document/DocumentState";
 import type { ToolId } from "../../core/store/uiState";
 import { TOOLS } from "../../editor/tools/toolRegistry";
@@ -10,6 +11,16 @@ export function TopBar() {
   const snapshot = useEditorState();
   const { document, ui } = snapshot;
   const isOpen = hasDocument(document);
+  const [compressing, setCompressing] = useState(false);
+
+  const compressPdf = async () => {
+    setCompressing(true);
+    try {
+      await actions.compressPdf();
+    } finally {
+      setCompressing(false);
+    }
+  };
 
   const openPdf = async () => {
     const file = await pickFile(PDF_ACCEPT);
@@ -21,7 +32,9 @@ export function TopBar() {
 
   const chooseTool = async (toolId: ToolId) => {
     if (toolId !== "image") {
+      actions.finishTextEdit();
       store.selectTool(toolId);
+      if (toolId === "matchTextStyle") store.showNotice("Click existing PDF text to match its style.");
       return;
     }
     const file = await pickFile(IMAGE_ACCEPT);
@@ -51,6 +64,7 @@ export function TopBar() {
               key={tool.id}
               type="button"
               className="tool-button"
+              aria-label={tool.label}
               aria-pressed={ui.activeTool === tool.id}
               title={`${tool.label} (${tool.shortcut}) — ${tool.hint}`}
               onClick={() => chooseTool(tool.id)}
@@ -107,6 +121,11 @@ export function TopBar() {
         {isOpen && (
           <button type="button" className="button button-quiet" onClick={() => actions.splitByRange()} title="Save a page range as a separate PDF">
             Split by range
+          </button>
+        )}
+        {isOpen && (
+          <button type="button" className="button button-quiet" disabled={compressing} onClick={compressPdf}>
+            {compressing ? "Compressing…" : "Compress PDF"}
           </button>
         )}
         {isOpen && (
